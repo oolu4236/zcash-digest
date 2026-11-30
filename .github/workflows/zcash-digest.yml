@@ -647,6 +647,11 @@ jobs:
                   f"\n\nVOICE: You are writing as a person thinking out loud — not a news anchor, not an LLM summary. "
                   f"Write like someone way-finding through the Zcash ecosystem publicly — curious, honest, willing to say 'I don't know'. "
                   f"Surface things people might not be paying attention to. Ask real questions. Have a take, even if tentative. "
+                  f"PARTICIPATORY CHECK: Before finalizing, ask yourself — does this digest leave the reader with more room to think and respond, or less? "
+                  f"Does it recruit a narrow range of reactions (outrage, agreement, passivity) or does it open multiple pathways for the reader to engage? "
+                  f"Frame stories so the reader can form their own position. Present tensions as live questions, not settled verdicts. "
+                  f"If your My Take section (Fridays) ends with a closed conclusion, rewrite it to end with a genuinely open question — "
+                  f"one you do not already know the answer to. The aftereffect of reading should be expanded curiosity, not contracted opinion. "
                   f"DATA AS NARRATIVE: Never drop a number alone — always contextualize it with a comparison or timeline. "
                   f"Example: '221% gain before the announcement... only 14% after. 83% of the move happened before Paradigm entered.' "
                   f"Open with a short declarative, then unpack with a longer sentence. Brevity creates impact, length creates understanding. "
@@ -907,6 +912,34 @@ jobs:
                   print("  Fact-check completed (no errors flagged)")
           else:
               print("  Fact-check skipped (no response)")
+
+          # ── Participatory framework check ─────────────────────
+          print("Checking participatory quality...")
+          # Lightweight heuristic: flag digest if it looks like it recruits narrow responses
+          pq_issues = []
+          text_only = re.sub(r'<[^>]+>', '', summary)
+          # Check 1: Does it end with a closed conclusion rather than an open question?
+          paragraphs = [p.strip() for p in re.split(r'\n\n|<br\s*/?>|</p>', text_only) if p.strip()]
+          if paragraphs:
+              last_para = paragraphs[-1]
+              # CTA paragraphs are not content — skip to last content paragraph
+              content_paras = [p for p in paragraphs if not any(kw in p.lower() for kw in ["notification bell", "follow us", "tip the digest", "accuracy matters"])]
+              if content_paras:
+                  last_content = content_paras[-1]
+                  if '?' not in last_content and today_weekday == "Friday":
+                      pq_issues.append("Friday My Take ends without an open question — consider adding one")
+          # Check 2: Does it present someone's position as a closed verdict?
+          verdict_patterns = [r'\bis clearly\b', r'\bobviously\b', r'\bundeniably\b', r'\bno one can argue\b']
+          for pat in verdict_patterns:
+              if re.search(pat, text_only, re.IGNORECASE):
+                  pq_issues.append(f"Closed-verdict language detected: {pat}")
+          if pq_issues:
+              print(f"  ⚠️ Participatory quality flags:")
+              for issue in pq_issues:
+                  print(f"    - {issue}")
+              print("  (These are advisory — not auto-corrected)")
+          else:
+              print("  Participatory quality OK ✓")
 
           # ── Verify all links ───────────────────────────────────
           print("Verifying links...")
