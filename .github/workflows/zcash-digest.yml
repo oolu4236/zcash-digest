@@ -926,7 +926,7 @@ jobs:
               content_paras = [p for p in paragraphs if not any(kw in p.lower() for kw in ["notification bell", "follow us", "tip the digest", "accuracy matters"])]
               if content_paras:
                   last_content = content_paras[-1]
-                  if '?' not in last_content and today_weekday == "Friday":
+                  if '?' not in last_content and weekday_now == "Friday":
                       pq_issues.append("Friday My Take ends without an open question — consider adding one")
           # Check 2: Does it present someone's position as a closed verdict?
           verdict_patterns = [r'\bis clearly\b', r'\bobviously\b', r'\bundeniably\b', r'\bno one can argue\b']
