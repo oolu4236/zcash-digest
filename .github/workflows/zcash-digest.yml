@@ -1,8 +1,8 @@
 name: Zcash Daily Digest -> Notion
 
 on:
-  schedule:
-    - cron: '47 14 * * *'
+  # schedule:
+  #   - cron: '47 14 * * *'
   workflow_dispatch:
     inputs:
       custom_content:
