@@ -560,19 +560,38 @@ jobs:
 
               # Determine day theme
               weekday = datetime.now(timezone.utc).strftime("%A")
+              # GSNV reachability prompt — applied to ALL days as internal thinking (never named publicly)
+              gsnv_daily = (
+                  "\n\nREACHABILITY CHECK (internal thinking only, do NOT name this framework): "
+                  "Before writing each paragraph, ask: "
+                  "• GOVERNANCE disputes — don't just report positions. What schemas become reachable if position A wins? What becomes unreachable? "
+                  "Leave the reader with more room to think, not a recruited opinion. "
+                  "• PRICE moves — what gradients are readable now that weren't yesterday? A big drop makes certain conversations reachable "
+                  "(what's the floor?) and others less reachable (how to build on Zcash?). Name both sides. "
+                  "• PRs/UPGRADES — what does this make phenomenally near that was previously remote? "
+                  "An upgrade doesn't just 'add a feature' — it changes what's reachable for specific groups (institutions, developers, users). "
+                  "• STALLED or QUIET things — what quieter signal deserves attention? What would change everything if people noticed it? "
+              )
+
               if weekday == "Monday":
                   day_theme = (
-                      "THEME: Weekend recap. Cover Friday through Monday. "
+                      "THEME: Weekend recap + Week ahead. Cover Friday through Monday. "
                       "Broader lens — what shifted over the weekend? "
                       "ALSO cover any breaking news from the last 24 hours. "
-                      "If any notable GitHub PRs were merged or opened over the weekend, mention them."
+                      "If any notable GitHub PRs were merged or opened over the weekend, mention them. "
+                      "REACHABILITY LENS: What became reachable over the weekend that wasn't on Friday? "
+                      "What's coming this week that will change what's possible?"
+                      + gsnv_daily
                   )
               elif weekday == "Tuesday":
                   day_theme = (
                       "THEME: Open + community pulse. Cover what's genuinely new in the last 24 hours. "
                       "ALSO check forum threads for heated debates, disagreements, drama, or surprising takes. "
                       "If a thread has 10+ replies or strong pushback, that's worth surfacing — "
-                      "quote the sharpest voices directly. Community friction is content."
+                      "quote the sharpest voices directly. Community friction is content. "
+                      "REACHABILITY LENS: When surfacing disagreements, present both sides so the reader can "
+                      "form their own position. What does each side make possible? What does it foreclose?"
+                      + gsnv_daily
                   )
               elif weekday == "Wednesday":
                   day_theme = (
@@ -580,13 +599,19 @@ jobs:
                       "grant application, tool, or project — why it matters, what questions it raises. "
                       "Check recent PRs across zcash repos (zebra, librustzcash, orchard, zcash) for anything interesting. "
                       "But FIRST cover what happened in the last 24 hours in the other paragraphs. "
-                      "The spotlight is the flavor, not the whole meal."
+                      "The spotlight is the flavor, not the whole meal. "
+                      "REACHABILITY LENS: For the builder spotlight — what does this code/tool/grant make "
+                      "reachable for users or developers that wasn't possible before? Who benefits and how?"
+                      + gsnv_daily
                   )
               elif weekday == "Thursday":
                   day_theme = (
                       "THEME: Open. Cover what's genuinely new and interesting in the last 24 hours. "
                       "If nothing meaningful happened, say so in one honest paragraph "
-                      "and explore a single question or observation instead."
+                      "and explore a single question or observation instead. "
+                      "REACHABILITY LENS: On quiet days, ask what's happening beneath the surface. "
+                      "What conditions are being constituted that will matter later?"
+                      + gsnv_daily
                   )
               elif weekday == "Friday":
                   day_theme = (
@@ -627,6 +652,7 @@ jobs:
                       "If nothing meaningful happened in the last 24 hours, say so in one honest paragraph "
                       "and explore a single question or observation instead. "
                       "A short, thoughtful post beats a long empty one."
+                      + gsnv_daily
                   )
 
               print(f"Fetching Zcash forum ({weekday})...")
