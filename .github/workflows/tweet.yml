@@ -1,0 +1,109 @@
+name: Post Tweet
+
+on:
+  workflow_dispatch:
+    inputs:
+      tweet_text:
+        description: 'Tweet text (under 280 chars)'
+        required: true
+        type: string
+      image_urls:
+        description: 'Comma-separated image URLs to attach (max 4, optional)'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  tweet:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Post tweet
+        env:
+          TWITTER_API_KEY: ${{ secrets.TWITTER_API_KEY }}
+          TWITTER_API_SECRET: ${{ secrets.TWITTER_API_SECRET }}
+          TWITTER_ACCESS_TOKEN: ${{ secrets.TWITTER_ACCESS_TOKEN }}
+          TWITTER_ACCESS_SECRET: ${{ secrets.TWITTER_ACCESS_SECRET }}
+          TWEET_TEXT: ${{ inputs.tweet_text }}
+          IMAGE_URLS: ${{ inputs.image_urls }}
+        run: |
+          python3 - << 'PYEOF'
+          import os, json, urllib.request, urllib.error, urllib.parse
+          import hashlib, hmac, time, secrets as sec, base64, tempfile
+
+          TWITTER_API_KEY       = os.environ["TWITTER_API_KEY"]
+          TWITTER_API_SECRET    = os.environ["TWITTER_API_SECRET"]
+          TWITTER_ACCESS_TOKEN  = os.environ["TWITTER_ACCESS_TOKEN"]
+          TWITTER_ACCESS_SECRET = os.environ["TWITTER_ACCESS_SECRET"]
+          TWEET_TEXT            = os.environ["TWEET_TEXT"]
+          IMAGE_URLS            = os.environ.get("IMAGE_URLS", "").strip()
+
+          def oauth_sign(method, url, params, body_params=None):
+              oauth = {
+                  "oauth_consumer_key": TWITTER_API_KEY,
+                  "oauth_nonce": sec.token_hex(16),
+                  "oauth_signature_method": "HMAC-SHA1",
+                  "oauth_timestamp": str(int(time.time())),
+                  "oauth_token": TWITTER_ACCESS_TOKEN,
+                  "oauth_version": "1.0",
+              }
+              all_params = {**oauth, **params}
+              if body_params:
+                  all_params.update(body_params)
+              base = "&".join(f"{urllib.parse.quote(k, '')}={urllib.parse.quote(str(v), '')}"
+                             for k, v in sorted(all_params.items()))
+              sig_base = f"{method}&{urllib.parse.quote(url, '')}&{urllib.parse.quote(base, '')}"
+              signing_key = f"{urllib.parse.quote(TWITTER_API_SECRET, '')}&{urllib.parse.quote(TWITTER_ACCESS_SECRET, '')}"
+              sig = base64.b64encode(hmac.new(signing_key.encode(), sig_base.encode(), hashlib.sha1).digest()).decode()
+              oauth["oauth_signature"] = sig
+              return "OAuth " + ", ".join(f'{k}="{urllib.parse.quote(v, "")}"' for k, v in sorted(oauth.items()))
+
+          def upload_media(image_path):
+              """Upload image to Twitter media endpoint."""
+              url = "https://upload.twitter.com/1.1/media/upload.json"
+              with open(image_path, "rb") as f:
+                  media_data = base64.b64encode(f.read()).decode()
+              body_params = {"media_data": media_data}
+              auth = oauth_sign("POST", url, {}, body_params)
+              data = urllib.parse.urlencode(body_params).encode()
+              req = urllib.request.Request(url, data=data, headers={"Authorization": auth})
+              with urllib.request.urlopen(req, timeout=60) as res:
+                  result = json.loads(res.read())
+              return str(result["media_id"])
+
+          def post_tweet(text, media_ids=None):
+              url = "https://api.twitter.com/2/tweets"
+              payload = {"text": text}
+              if media_ids:
+                  payload["media"] = {"media_ids": media_ids}
+              body = json.dumps(payload).encode()
+              auth = oauth_sign("POST", url, {})
+              req = urllib.request.Request(url, data=body, headers={
+                  "Authorization": auth,
+                  "Content-Type": "application/json",
+              })
+              with urllib.request.urlopen(req, timeout=30) as res:
+                  result = json.loads(res.read())
+              return result
+
+          # Download and upload images if provided
+          media_ids = []
+          if IMAGE_URLS:
+              for img_url in IMAGE_URLS.split(",")[:4]:
+                  img_url = img_url.strip()
+                  if not img_url:
+                      continue
+                  print(f"Downloading {img_url[:80]}...")
+                  tmp = tempfile.NamedTemporaryFile(suffix=".png", delete=False)
+                  urllib.request.urlretrieve(img_url, tmp.name)
+                  print(f"Uploading media...")
+                  mid = upload_media(tmp.name)
+                  media_ids.append(mid)
+                  print(f"  Media ID: {mid}")
+
+          print(f"Posting tweet ({len(TWEET_TEXT)} chars)...")
+          result = post_tweet(TWEET_TEXT, media_ids if media_ids else None)
+          tweet_id = result.get("data", {}).get("id", "unknown")
+          print(f"Tweet posted: https://x.com/thezcashdaily/status/{tweet_id}")
+          PYEOF
